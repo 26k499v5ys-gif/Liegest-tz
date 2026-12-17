@@ -34,15 +34,17 @@ select{width:100%;min-width:0;padding:0 8px}
 
 *{box-sizing:border-box}html,body{margin:0}
 body{-webkit-tap-highlight-color:transparent}
-main{gap:8px;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+main{gap:8px;padding-top:calc(env(safe-area-inset-top,0px) + 36px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 h1{font-size:1.35rem}h2{font-size:1.1rem}.card{padding:8px 12px}.big{font-size:3.6rem}
 .main{margin-top:4px;min-height:46px}.undo{min-height:28px;margin-top:2px;font-size:.85rem}
 progress{height:8px}.mute{font-size:.8rem}
 .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .d{min-height:44px;padding:2px 0}.d span{font-size:.65rem}.d .n{font-size:1.1rem}
-[hidden]{display:none!important}</style></head><body>
+[hidden]{display:none!important}summary{cursor:pointer;min-height:28px}label{display:block;text-align:left;margin-top:8px;font-size:.85rem}
+input{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+</style></head><body>
 <main>
-<h1>Liegestütz-Jahr 2027</h1>
+<h1 id="h1">Liegestütz-Jahr</h1>
 <section class="card">
  <p class="mute" id="tLabel"></p>
  <div class="big" id="tNum"></div>
@@ -51,28 +53,45 @@ progress{height:8px}.mute{font-size:.8rem}
 </section>
 <section class="card">
  <h2 id="total"></h2>
- <progress id="bar" max="66795" value="0" aria-label="Jahresfortschritt"></progress>
+ <progress id="bar" max="1" value="0" aria-label="Jahresfortschritt"></progress>
  <p class="mute" id="stat"></p>
 </section>
 <div class="nav"><button id="prev" aria-label="Vorheriger Block">‹</button><select id="sel" aria-label="Block wählen"></select><button id="next" aria-label="Nächster Block">›</button></div>
 <p class="mute" id="bInfo"></p>
 <div class="grid" id="grid"></div>
+<details class="card" id="cfg"><summary>Einstellungen: Jahr und Ziel</summary>
+ <form id="form">
+  <label>Jahr<input id="fy" type="number" inputmode="numeric" min="2026" max="2100" required></label>
+  <label>Liegestütze im ganzen Jahr<input id="ft" type="number" inputmode="numeric" min="1000" max="100000" required></label>
+  <p class="mute" id="peak"></p>
+  <button class="main">Übernehmen</button>
+ </form>
+</details>
 <p class="mute" id="save" role="status"></p>
 <p class="mute">Bei Gelenk- oder Sehnenschmerzen pausieren.</p>
 </main>
 <script>
 const P=[[60,65,69,72,76,79,81,84,86,89,91,93,95,97,100,102,104,106,108,109,111,113,115,85,85,85,85,85,85,85],[90,97,102,105,108,111,114,116,118,121,123,125,127,129,131,133,135,137,138,140,142,143,145,110,110,110,110,110,110,110],[115,125,130,132,135,138,141,143,146,148,150,152,154,156,157,159,161,162,164,166,167,169,170,130,130,130,130,130,130,130],[135,145,150,152,155,158,161,163,166,168,170,172,174,176,177,179,181,182,184,186,187,189,190,150,150,150,150,150,150,150],[155,165,170,172,175,178,181,183,186,188,190,192,194,196,197,199,201,202,204,206,207,209,210,170,170,170,170,170,170,170],[175,185,190,192,195,198,201,203,206,208,210,212,214,216,217,219,221,222,224,226,227,229,230,190,190,190,190,190,190,190],[195,205,210,212,215,218,221,223,226,228,230,232,234,236,237,239,241,242,244,246,247,249,250,210,210,210,210,210,210,210],[215,221,225,228,231,234,236,238,240,242,244,246,248,250,252,254,255,257,259,260,262,263,265,225,225,225,225,225,225,225],[230,233,235,239,241,243,246,248,250,252,254,255,257,259,261,263,265,266,268,270,272,273,275,235,235,235,235,235,235,235],[240,239,240,241,242,242,243,244,246,247,249,251,252,255,257,259,262,264,267,270,273,277,280,230,230,230,230,230,230,230],[235,235,235,235,235,235,235,236,236,236,237,238,239,240,241,243,245,248,250,253,257,261,265,190,190,190,190,190,190,190],[150,150,150,150,150,150,150,150,150,150,120,120,120,120,120,120,120,120,120,120,80,80,80,80,80,80,80,80,80,80,39,39,39,39,39]];
-const days=[];P.forEach((b,i)=>b.forEach(t=>{const d=new Date(2027,0,1+days.length);days.push({d,t,b:i,k:'d'+days.length})}));
+let cfg={year:2027,total:66795};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('lj-cfg')))}catch(e){}
+const Y=cfg.year,BASE=P.map(b=>b.slice());
+if(new Date(Y,1,29).getMonth()===1)BASE[11].push(39);
+function build(total){
+ const sum=BASE.flat().reduce((a,x)=>a+x,0),list=[];let c=0,prev=0;
+ BASE.forEach((b,i)=>b.forEach(v=>{c+=v;const r=Math.round(c*total/sum);list.push({d:new Date(Y,0,1+list.length),t:r-prev,b:i,k:'d'+list.length});prev=r}));
+ return list;
+}
+const days=build(cfg.total),LEN=days.length;
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('de-DE');
 const date=(d,o)=>d.toLocaleDateString('de-DE',o||{day:'2-digit',month:'2-digit'});
-const now=new Date(),raw=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2027,0,1))/864e5);
-const today=Math.min(364,Math.max(0,raw));
+const now=new Date(),raw=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(Y,0,1))/864e5);
+const today=Math.min(LEN-1,Math.max(0,raw));
 let done={},block=days[today].b;
-try{done=JSON.parse(localStorage.getItem('lj2027'))||{}}catch(e){}
+try{done=JSON.parse(localStorage.getItem('lj'+Y))||{}}catch(e){}
 const nextOpen=()=>days.findIndex((x,i)=>i>=today&&!done[x.k]);
 function toggle(k){
  const v=done[k]?0:1;done[k]=v;
- try{localStorage.setItem('lj2027',JSON.stringify(done))}catch(e){}
+ try{localStorage.setItem('lj'+Y,JSON.stringify(done))}catch(e){}
  render();
 }
 function render(){
@@ -84,8 +103,8 @@ function render(){
  $('tBtn').hidden=!t;
  $('undo').hidden=!days.some(x=>done[x.k]);
  let sum=0,n=0,soll=0;days.forEach((x,i)=>{if(done[x.k]){sum+=x.t;n++}if(raw>=0&&i<=today)soll+=x.t});
- $('total').textContent=fmt(sum)+' von 66.795';$('bar').value=sum;
- $('stat').textContent=n+' von 365 Tagen abgehakt · Plan bis heute: '+fmt(soll);
+ $('total').textContent=fmt(sum)+' von '+fmt(cfg.total);$('bar').max=cfg.total;$('bar').value=sum;
+ $('stat').textContent=n+' von '+LEN+' Tagen abgehakt · Plan bis heute: '+fmt(soll);
  $('sel').value=block;$('prev').disabled=block===0;$('next').disabled=block===11;
  const list=days.filter(x=>x.b===block);
  $('bInfo').textContent='Block '+(block+1)+': '+list.filter(x=>done[x.k]).length+' von '+list.length+' Tagen, '+fmt(list.reduce((a,x)=>a+x.t,0))+' Liegestütze';
@@ -93,7 +112,7 @@ function render(){
  list.forEach((x,i)=>{
   let b=g.children[i];
   if(!b){b=document.createElement('button');b.innerHTML='<span></span><span class="n"></span>';g.append(b)}
-  b.className='d'+(days[today]===x&&raw>=0&&raw<365?' today':'');b.hidden=false;
+  b.className='d'+(days[today]===x&&raw>=0&&raw<LEN?' today':'');b.hidden=false;
   b.children[0].textContent=date(x.d);b.children[1].textContent=x.t;
   b.setAttribute('aria-pressed',!!done[x.k]);
   b.setAttribute('aria-label',date(x.d)+', '+x.t+' Liegestütze');
@@ -107,6 +126,18 @@ $('prev').onclick=()=>{block--;render()};$('next').onclick=()=>{block++;render()
 $('tBtn').onclick=()=>{const i=nextOpen();if(i<0)return;toggle(days[i].k);const n=nextOpen();if(n>=0){block=days[n].b;render()}};
 $('undo').onclick=()=>{const x=days.filter(x=>done[x.k]).pop();if(x){block=x.b;toggle(x.k)}};
 $('save').textContent='Haken werden auf diesem Gerät gespeichert.';
+$('h1').textContent='Liegestütz-Jahr '+Y;document.title='Liegestütz-Jahr '+Y;
+$('fy').value=Y;$('ft').value=cfg.total;
+function preview(){
+ const t=+$('ft').value;if(!(t>=1000&&t<=100000)){$('peak').textContent='Ziel zwischen 1.000 und 100.000 eingeben.';return}
+ const v=build(t).map(x=>x.t);
+ $('peak').textContent='Erster Tag: '+v[0]+', höchster Tag: '+Math.max(...v)+(t>66795?'. Mehr als im ursprünglichen Plan, achtet auf Schultern und Gelenke.':'.');
+}
+$('ft').oninput=preview;preview();
+$('form').onsubmit=e=>{e.preventDefault();
+ try{localStorage.setItem('lj-cfg',JSON.stringify({year:+$('fy').value,total:+$('ft').value}));location.reload()}
+ catch(err){$('save').textContent='Einstellungen konnten nicht gespeichert werden.'}
+};
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
